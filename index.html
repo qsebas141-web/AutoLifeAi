@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AutoLife AI</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12141C">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12141C;
+    --surface: #1B1E29;
+    --surface-alt: #242838;
+    --border: #2A2E3D;
+    --accent: #E8A64C;
+    --accent-soft: #3A2E1F;
+    --text: #EDEEF3;
+    --text-dim: #8B8FA3;
+    --danger: #E1685A;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--bg); color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior:none;
+  }
+  #app{
+    max-width:520px; margin:0 auto; height:100dvh;
+    display:flex; flex-direction:column;
+    background:var(--bg);
+    position:relative;
+  }
+
+  /* ---------- HEADER ---------- */
+  header{
+    padding:22px 20px 16px;
+    border-bottom:1px solid var(--border);
+    flex-shrink:0;
+  }
+  header .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--accent); margin-bottom:6px;
+  }
+  header h1{
+    font-family:'Fraunces',serif; font-weight:600; font-style:italic;
+    font-size:26px; margin:0 0 4px;
+  }
+  header .sub{
+    font-size:13px; color:var(--text-dim);
+  }
+
+  /* ---------- TABS ---------- */
+  .tabs{
+    display:flex; border-bottom:1px solid var(--border); flex-shrink:0;
+  }
+  .tab{
+    flex:1; text-align:center; padding:13px 0; font-size:13px; font-weight:600;
+    color:var(--text-dim); cursor:pointer; position:relative;
+    letter-spacing:0.02em;
+  }
+  .tab.active{ color:var(--text); }
+  .tab.active::after{
+    content:''; position:absolute; bottom:-1px; left:20%; right:20%;
+    height:2px; background:var(--accent); border-radius:2px;
+  }
+
+  /* ---------- VIEWS ---------- */
+  .view{ flex:1; overflow-y:auto; display:none; padding-bottom:8px; }
+  .view.active{ display:flex; flex-direction:column; }
+
+  /* ---------- TIMELINE (signature element) ---------- */
+  #timeline-view{ padding:20px 20px 10px; }
+  .timeline-empty{
+    color:var(--text-dim); font-size:14px; text-align:center;
+    padding:60px 20px; line-height:1.6;
+  }
+  .timeline-rail{
+    position:relative; padding-left:28px;
+  }
+  .timeline-rail::before{
+    content:''; position:absolute; left:6px; top:4px; bottom:4px;
+    width:2px; background:linear-gradient(to bottom, var(--accent), var(--border) 90%);
+  }
+  .timeline-item{
+    position:relative; margin-bottom:18px; background:var(--surface);
+    border:1px solid var(--border); border-radius:12px; padding:12px 14px;
+  }
+  .timeline-item::before{
+    content:''; position:absolute; left:-27px; top:16px;
+    width:10px; height:10px; border-radius:50%;
+    background:var(--accent); box-shadow:0 0 0 3px var(--bg);
+  }
+  .timeline-item .t-time{
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent);
+    margin-bottom:4px; display:block;
+  }
+  .timeline-item .t-text{ font-size:14.5px; line-height:1.4; }
+  .timeline-item .t-del{
+    position:absolute; top:10px; right:10px; color:var(--text-dim);
+    background:none; border:none; font-size:16px; cursor:pointer; line-height:1;
+    padding:4px;
+  }
+  .timeline-item .t-del:hover{ color:var(--danger); }
+
+  .notes-rail{ margin-top:6px; }
+  .notes-section-label{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--text-dim); margin:22px 0 12px 0;
+  }
+  .note-item{
+    background:var(--surface-alt); border-radius:10px; padding:11px 13px;
+    margin-bottom:10px; font-size:14px; line-height:1.4;
+  }
+  .note-item .n-date{
+    display:block; font-family:'JetBrains Mono',monospace; font-size:11px;
+    color:var(--text-dim); margin-top:4px;
+  }
+
+  /* ---------- CHAT ---------- */
+  #chat-view{ padding:16px 16px 6px; gap:10px; }
+  .msg{
+    max-width:82%; padding:10px 13px; border-radius:14px; font-size:14.5px;
+    line-height:1.45; white-space:pre-wrap;
+  }
+  .msg.bot{
+    align-self:flex-start; background:var(--surface); border:1px solid var(--border);
+    border-bottom-left-radius:4px;
+  }
+  .msg.user{
+    align-self:flex-end; background:var(--accent); color:#1A1204;
+    border-bottom-right-radius:4px; font-weight:500;
+  }
+  .msg.alert{
+    align-self:flex-start; background:var(--accent-soft); border:1px solid var(--accent);
+    border-bottom-left-radius:4px;
+  }
+
+  /* ---------- INPUT BAR ---------- */
+  .input-bar{
+    display:flex; gap:8px; padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--border); background:var(--bg); flex-shrink:0;
+  }
+  .input-bar input{
+    flex:1; background:var(--surface); border:1px solid var(--border);
+    border-radius:22px; padding:11px 16px; color:var(--text); font-size:14.5px;
+    outline:none; font-family:'Inter',sans-serif;
+  }
+  .input-bar input:focus{ border-color:var(--accent); }
+  .input-bar button{
+    background:var(--accent); color:#1A1204; border:none; border-radius:22px;
+    padding:0 18px; font-weight:700; font-size:14px; cursor:pointer;
+  }
+  .input-bar button:active{ transform:scale(0.96); }
+
+  .hint-row{
+    display:flex; gap:6px; overflow-x:auto; padding:0 16px 10px;
+    flex-shrink:0; scrollbar-width:none;
+  }
+  .hint-row::-webkit-scrollbar{ display:none; }
+  .hint-chip{
+    flex-shrink:0; font-size:12px; color:var(--text-dim); background:var(--surface);
+    border:1px solid var(--border); padding:6px 12px; border-radius:14px;
+    white-space:nowrap; cursor:pointer;
+  }
+
+  ::-webkit-scrollbar{ width:0; }
+
+  /* ---------- BANNER INSTALAR / PERMISOS ---------- */
+  #install-banner{
+    display:flex; align-items:center; gap:10px;
+    background:var(--accent-soft); border-bottom:1px solid var(--accent);
+    padding:10px 20px; font-size:12.5px; color:var(--text);
+    flex-shrink:0;
+  }
+  #install-banner span{ flex:1; line-height:1.4; }
+  #install-banner button{
+    background:var(--accent); color:#1A1204; border:none; border-radius:14px;
+    padding:7px 14px; font-weight:700; font-size:12px; cursor:pointer;
+    white-space:nowrap; flex-shrink:0;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="eyebrow" id="clock">--:--</div>
+    <h1>AutoLife</h1>
+    <div class="sub">Tu día, en una sola línea de tiempo.</div>
+  </header>
+
+  <div id="install-banner" style="display:none;">
+    <span id="install-text"></span>
+    <button id="install-btn"></button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-view="chat-view">Chat</div>
+    <div class="tab" data-view="timeline-view">Agenda</div>
+  </div>
+
+  <div class="view active" id="chat-view"></div>
+
+  <div class="view" id="timeline-view"></div>
+
+  <div class="hint-row" id="hint-row"></div>
+  <div class="input-bar">
+    <input id="input" type="text" placeholder="Escribe un mensaje..." autocomplete="off">
+    <button id="send-btn">Enviar</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   PERSISTENCIA (localStorage — este archivo corre como
+   página web normal en el navegador del celular)
+   ========================================================= */
+const Store = {
+  get(key, fallback){
+    try{
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    }catch(e){ return fallback; }
+  },
+  set(key, value){
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+};
+
+let memoria = Store.get('autolife_memoria', []);
+let notas   = Store.get('autolife_notas', []);
+let recordatorios = Store.get('autolife_recordatorios', []);
+// recordatorio: { id, texto, cuando: ISOString, avisado: bool }
+
+function guardarTodo(){
+  Store.set('autolife_memoria', memoria);
+  Store.set('autolife_notas', notas);
+  Store.set('autolife_recordatorios', recordatorios);
+}
+
+/* =========================================================
+   INTERPRETADOR DE FECHAS EN LENGUAJE NATURAL (ES)
+   ========================================================= */
+function interpretarCuando(texto){
+  texto = texto.toLowerCase().trim();
+  const ahora = new Date();
+
+  let m = texto.match(/en (\d+)\s*minutos?/);
+  if(m){ return new Date(ahora.getTime() + parseInt(m[1])*60000); }
+
+  m = texto.match(/en (\d+)\s*horas?/);
+  if(m){ return new Date(ahora.getTime() + parseInt(m[1])*3600000); }
+
+  let base = new Date(ahora);
+  if(texto.includes('mañana')){ base.setDate(base.getDate()+1); }
+
+  m = texto.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
+  if(m){
+    let hora = parseInt(m[1]);
+    let minuto = m[2] ? parseInt(m[2]) : 0;
+    const periodo = m[3];
+    if(periodo === 'pm' && hora !== 12) hora += 12;
+    if(periodo === 'am' && hora === 12) hora = 0;
+
+    const resultado = new Date(base);
+    resultado.setHours(hora, minuto, 0, 0);
+
+    if(resultado <= ahora && !texto.includes('mañana') && !texto.includes('hoy')){
+      resultado.setDate(resultado.getDate()+1);
+    }
+    return resultado;
+  }
+
+  if(texto.includes('mañana')){
+    base.setHours(9,0,0,0);
+    return base;
+  }
+  return null;
+}
+
+function limpiarTextoRecordatorio(resto){
+  return resto
+    .replace(/mañana/g,'')
+    .replace(/\bhoy\b/g,'')
+    .replace(/a las \d{1,2}(:\d{2})?\s*(am|pm)?/g,'')
+    .replace(/en \d+\s*minutos?/g,'')
+    .replace(/en \d+\s*horas?/g,'')
+    .replace(/[,.]+$/,'')
+    .trim() || 'recordatorio';
+}
+
+function fmtFechaHora(d){
+  const dd = String(d.getDate()).padStart(2,'0');
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const hh = String(d.getHours()).padStart(2,'0');
+  const min = String(d.getMinutes()).padStart(2,'0');
+  return `${dd}/${mm} ${hh}:${min}`;
+}
+
+/* =========================================================
+   CHATBOT — parser de intenciones por palabras clave
+   ========================================================= */
+function responder(mensajeOriginal){
+  const mensaje = mensajeOriginal.toLowerCase().trim();
+
+  if(['hola','buenas','hey','que tal','qué tal'].some(p => mensaje.includes(p))){
+    return "¡Hola! Puedo recordarte cosas, guardar notas o decirte la hora.";
+  }
+  if(mensaje.includes('hora') && !mensaje.includes('recu')){
+    return "La hora es " + new Date().toLocaleTimeString('es-ES');
+  }
+  if(mensaje.includes('fecha') || mensaje.includes('que dia es') || mensaje.includes('qué día es')){
+    return "Hoy es " + new Date().toLocaleDateString('es-ES');
+  }
+  if(mensaje.includes('como estas') || mensaje.includes('cómo estás')){
+    return "Estoy funcionando correctamente, listo para ayudarte.";
+  }
+  if(mensaje.includes('quien eres') || mensaje.includes('quién eres')){
+    return "Soy AutoLife AI, tu asistente personal.";
+  }
+
+  let m = mensaje.match(/^recu[eé]rdame (.+)/);
+  if(m){ return crearRecordatorio(m[1]); }
+
+  if(mensaje.startsWith('recuerda ')){
+    const recuerdo = mensaje.replace('recuerda ', '');
+    memoria.push(recuerdo);
+    guardarTodo();
+    return "Lo recordaré.";
+  }
+
+  if(mensaje.includes('memoria') || mensaje.includes('que recuerdas')){
+    if(memoria.length === 0) return "No tengo recuerdos guardados.";
+    return "Recuerdos: " + memoria.join(', ');
+  }
+
+  m = mensaje.match(/^nota[:\s]+(.+)/);
+  if(m){
+    notas.push({ texto: m[1], fecha: new Date().toLocaleString('es-ES') });
+    guardarTodo();
+    renderTimeline();
+    return "Nota guardada.";
+  }
+
+  if(mensaje.includes('mis notas') || mensaje === 'notas'){
+    if(notas.length === 0) return "No tienes notas guardadas.";
+    return notas.map(n => `- ${n.texto} (${n.fecha})`).join('\n');
+  }
+
+  if(mensaje.includes('pendiente') || mensaje.includes('que tengo que hacer') || mensaje.includes('agenda')){
+    return listarPendientes();
+  }
+
+  return "Todavía estoy aprendiendo. Prueba: 'recuérdame llamar al doctor mañana a las 5pm', 'mis pendientes', 'nota: comprar leche'.";
+}
+
+function crearRecordatorio(resto){
+  const cuando = interpretarCuando(resto);
+  if(!cuando){
+    return "Entendí que quieres un recordatorio, pero no capté cuándo. Prueba 'recuérdame llamar al doctor mañana a las 5pm' o 'recuérdame tomar agua en 30 minutos'.";
+  }
+  const texto = limpiarTextoRecordatorio(resto);
+  const r = {
+    id: Date.now().toString(),
+    texto,
+    cuando: cuando.toISOString(),
+    avisado: false
+  };
+  recordatorios.push(r);
+  guardarTodo();
+  renderTimeline();
+  return `Listo, te recordaré '${texto}' el ${fmtFechaHora(cuando)}.`;
+}
+
+function pendientes(){
+  const ahora = new Date();
+  return recordatorios
+    .filter(r => new Date(r.cuando) >= ahora)
+    .sort((a,b) => new Date(a.cuando) - new Date(b.cuando));
+}
+
+function listarPendientes(){
+  const p = pendientes();
+  if(p.length === 0) return "No tienes recordatorios pendientes.";
+  return "Tus pendientes:\n" + p.map(r => `- ${r.texto} (${fmtFechaHora(new Date(r.cuando))})`).join('\n');
+}
+
+/* =========================================================
+   NOTIFICACIONES DEL SISTEMA (vía Service Worker)
+   ========================================================= */
+let swRegistration = null;
+let permisoNotificaciones = ('Notification' in window) ? Notification.permission : 'unsupported';
+
+function notificar(titulo, cuerpo){
+  // Siempre lo dejamos en el chat también, como respaldo visible
+  agregarMensaje('alert', `⏰ ${titulo}: ${cuerpo}`);
+
+  if(permisoNotificaciones !== 'granted') return;
+
+  if(swRegistration){
+    // Notificación real del sistema Android, vía service worker
+    swRegistration.active && swRegistration.active.postMessage({
+      type: 'MOSTRAR_NOTIFICACION', titulo, cuerpo
+    });
+  } else if('Notification' in window){
+    new Notification(titulo, { body: cuerpo, icon: 'icon-192.png' });
+  }
+}
+
+/* =========================================================
+   CHEQUEO AUTOMÁTICO DE VENCIDOS (cada 15s)
+   ========================================================= */
+function revisarVencidos(){
+  const ahora = new Date();
+  let huboAviso = false;
+  recordatorios.forEach(r => {
+    if(!r.avisado && new Date(r.cuando) <= ahora){
+      r.avisado = true;
+      huboAviso = true;
+      notificar('¡Recordatorio!', r.texto);
+    }
+  });
+  if(huboAviso){ guardarTodo(); renderTimeline(); }
+}
+setInterval(revisarVencidos, 15000);
+
+/* =========================================================
+   REGISTRO DE SERVICE WORKER + PERMISO DE NOTIFICACIONES
+   ========================================================= */
+const banner = document.getElementById('install-banner');
+const bannerText = document.getElementById('install-text');
+const bannerBtn = document.getElementById('install-btn');
+
+function mostrarBannerPermiso(){
+  if(permisoNotificaciones === 'granted' || permisoNotificaciones === 'unsupported') return;
+  banner.style.display = 'flex';
+  bannerText.textContent = 'Activa las notificaciones para que te avise aunque no estés viendo el chat.';
+  bannerBtn.textContent = 'Activar';
+  bannerBtn.onclick = () => {
+    Notification.requestPermission().then(p => {
+      permisoNotificaciones = p;
+      if(p === 'granted'){ banner.style.display = 'none'; mostrarBannerInstalar(); }
+    });
+  };
+}
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if(permisoNotificaciones === 'granted') mostrarBannerInstalar();
+});
+
+function mostrarBannerInstalar(){
+  if(!deferredPrompt) return;
+  banner.style.display = 'flex';
+  bannerText.textContent = 'Instala AutoLife en tu pantalla de inicio para que funcione como una app real.';
+  bannerBtn.textContent = 'Instalar';
+  bannerBtn.onclick = async () => {
+    banner.style.display = 'none';
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+  };
+}
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('service-worker.js')
+    .then(reg => { swRegistration = reg; })
+    .catch(() => { /* si falla (ej: abierto como file:// sin servidor), seguimos sin SW */ });
+}
+
+mostrarBannerPermiso();
+
+/* =========================================================
+   RENDER — CHAT
+   ========================================================= */
+const chatView = document.getElementById('chat-view');
+function agregarMensaje(tipo, texto){
+  const div = document.createElement('div');
+  div.className = `msg ${tipo}`;
+  div.textContent = texto;
+  chatView.appendChild(div);
+  chatView.scrollTop = chatView.scrollHeight;
+}
+
+/* =========================================================
+   RENDER — TIMELINE (elemento distintivo)
+   ========================================================= */
+const timelineView = document.getElementById('timeline-view');
+function renderTimeline(){
+  timelineView.innerHTML = '';
+  const p = pendientes();
+
+  if(p.length === 0 && notas.length === 0){
+    timelineView.innerHTML = `<div class="timeline-empty">Tu línea de tiempo está vacía.<br>Dile al chat algo como<br><em>"recuérdame llamar al doctor mañana a las 5pm"</em>.</div>`;
+    return;
+  }
+
+  if(p.length > 0){
+    const rail = document.createElement('div');
+    rail.className = 'timeline-rail';
+    p.forEach(r => {
+      const item = document.createElement('div');
+      item.className = 'timeline-item';
+      item.innerHTML = `
+        <button class="t-del" data-id="${r.id}">✕</button>
+        <span class="t-time">${fmtFechaHora(new Date(r.cuando))}</span>
+        <span class="t-text">${escapeHtml(r.texto)}</span>
+      `;
+      rail.appendChild(item);
+    });
+    timelineView.appendChild(rail);
+  }
+
+  if(notas.length > 0){
+    const label = document.createElement('div');
+    label.className = 'notes-section-label';
+    label.textContent = 'Notas';
+    timelineView.appendChild(label);
+
+    const notesWrap = document.createElement('div');
+    notesWrap.className = 'notes-rail';
+    [...notas].reverse().forEach(n => {
+      const item = document.createElement('div');
+      item.className = 'note-item';
+      item.innerHTML = `${escapeHtml(n.texto)}<span class="n-date">${n.fecha}</span>`;
+      notesWrap.appendChild(item);
+    });
+    timelineView.appendChild(notesWrap);
+  }
+
+  timelineView.querySelectorAll('.t-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      recordatorios = recordatorios.filter(r => r.id !== btn.dataset.id);
+      guardarTodo();
+      renderTimeline();
+    });
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+/* =========================================================
+   INPUT / ENVÍO
+   ========================================================= */
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send-btn');
+
+function enviar(){
+  const mensaje = input.value.trim();
+  if(!mensaje) return;
+  agregarMensaje('user', mensaje);
+  const respuesta = responder(mensaje);
+  agregarMensaje('bot', respuesta);
+  renderTimeline();
+  input.value = '';
+}
+sendBtn.addEventListener('click', enviar);
+input.addEventListener('keydown', e => { if(e.key === 'Enter') enviar(); });
+
+/* =========================================================
+   HINTS RÁPIDOS
+   ========================================================= */
+const hints = [
+  "recuérdame tomar agua en 30 minutos",
+  "mis pendientes",
+  "nota: comprar leche",
+  "hora"
+];
+const hintRow = document.getElementById('hint-row');
+hints.forEach(h => {
+  const chip = document.createElement('div');
+  chip.className = 'hint-chip';
+  chip.textContent = h;
+  chip.addEventListener('click', () => { input.value = h; enviar(); });
+  hintRow.appendChild(chip);
+});
+
+/* =========================================================
+   TABS
+   ========================================================= */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.view).classList.add('active');
+  });
+});
+
+/* =========================================================
+   RELOJ DEL HEADER
+   ========================================================= */
+function tickClock(){
+  const ahora = new Date();
+  document.getElementById('clock').textContent =
+    ahora.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' }) +
+    ' · ' + ahora.toLocaleTimeString('es-ES', { hour:'2-digit', minute:'2-digit' });
+}
+tickClock();
+setInterval(tickClock, 30000);
+
+/* =========================================================
+   INICIO
+   ========================================================= */
+agregarMensaje('bot', "¡Hola! Soy AutoLife AI. Puedo recordarte cosas, guardar notas y avisarte cuando algo vence. Prueba: 'recuérdame llamar al doctor mañana a las 5pm'.");
+renderTimeline();
+revisarVencidos();
+</script>
+</body>
+</html>
